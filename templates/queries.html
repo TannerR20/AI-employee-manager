@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Demo Queries{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📊 Demo Queries</h1>
+  <p class="subtitle">Three SQL queries that demonstrate JOIN, AGGREGATE, and ranking — ready for the TA demo.</p>
+</div>
+
+<!-- QUERY 1: JOIN -->
+<section class="card mt-2">
+  <div class="card-header">
+    <div>
+      <h2>Query 1 — Multi-Table JOIN</h2>
+      <p class="subtitle">Tasks with their project and assigned employee/team</p>
+    </div>
+    <button class="btn btn-sm" onclick="toggleSQL('sql1')">Show SQL</button>
+  </div>
+  <pre id="sql1" class="sql-block hidden">{{ join_sql }}</pre>
+  <table class="table mt-1">
+    <thead>
+      <tr><th>Task ID</th><th>Description</th><th>Difficulty</th><th>Project</th><th>Assigned Employee</th><th>Assigned Team</th></tr>
+    </thead>
+    <tbody>
+      {% for r in join_results %}
+      <tr>
+        <td>#{{ r.task_id }}</td>
+        <td>{{ r.description }}</td>
+        <td>
+          <span class="difficulty-dots">
+            {% for i in range(1, 6) %}
+              <span class="dot {% if i <= r.difficulty %}filled{% endif %}"></span>
+            {% endfor %}
+          </span>
+        </td>
+        <td><span class="badge badge-blue">{{ r.project_name }}</span></td>
+        <td>{{ r.assigned_employee }}</td>
+        <td>{{ r.assigned_team }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<!-- QUERY 2: AGGREGATE -->
+<section class="card mt-2">
+  <div class="card-header">
+    <div>
+      <h2>Query 2 — GROUP BY Aggregate</h2>
+      <p class="subtitle">Average attribute scores per department with employee count</p>
+    </div>
+    <button class="btn btn-sm" onclick="toggleSQL('sql2')">Show SQL</button>
+  </div>
+  <pre id="sql2" class="sql-block hidden">{{ agg_sql }}</pre>
+  <table class="table mt-1">
+    <thead>
+      <tr><th>Department</th><th>Avg Productivity</th><th>Avg Creativity</th><th>Avg Teamwork</th><th>Avg Communication</th><th>Headcount</th></tr>
+    </thead>
+    <tbody>
+      {% for r in agg_results %}
+      <tr>
+        <td><strong>{{ r.department }}</strong></td>
+        <td><span class="score-pill">{{ r.avg_productivity }}</span></td>
+        <td><span class="score-pill">{{ r.avg_creativity }}</span></td>
+        <td><span class="score-pill">{{ r.avg_teamwork }}</span></td>
+        <td><span class="score-pill">{{ r.avg_communication }}</span></td>
+        <td>{{ r.headcount }} employee{{ 's' if r.headcount != 1 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<!-- QUERY 3: RANK -->
+<section class="card mt-2">
+  <div class="card-header">
+    <div>
+      <h2>Query 3 — Ranked Tasks by Difficulty</h2>
+      <p class="subtitle">Tasks ordered by difficulty with project priority and assignment</p>
+    </div>
+    <button class="btn btn-sm" onclick="toggleSQL('sql3')">Show SQL</button>
+  </div>
+  <pre id="sql3" class="sql-block hidden">{{ rank_sql }}</pre>
+  <table class="table mt-1">
+    <thead>
+      <tr><th>Task</th><th>Project</th><th>Priority</th><th>Difficulty</th><th>Hours</th><th>Assigned To</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rank_results %}
+      <tr>
+        <td>{{ r.description }}</td>
+        <td><span class="badge badge-blue">{{ r.project_name }}</span></td>
+        <td>
+          <span class="badge {% if r.priority == 'High' %}badge-red{% elif r.priority == 'Medium' %}badge-orange{% else %}badge-gray{% endif %}">
+            {{ r.priority }}
+          </span>
+        </td>
+        <td>
+          <span class="difficulty-dots">
+            {% for i in range(1, 6) %}
+              <span class="dot {% if i <= r.difficulty %}filled{% endif %}"></span>
+            {% endfor %}
+          </span>
+        </td>
+        <td>{{ r.estimated_time }}h</td>
+        <td>{{ r.assigned_to }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<script>
+function toggleSQL(id) {
+  document.getElementById(id).classList.toggle('hidden');
+}
+</script>
+{% endblock %}

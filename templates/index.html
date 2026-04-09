@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Task Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Dashboard</h1>
+  <p class="subtitle">Project overview at a glance</p>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-number">{{ stats.employees }}</div>
+    <div class="stat-label">Employees</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-number">{{ stats.tasks }}</div>
+    <div class="stat-label">Tasks</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-number">{{ stats.projects }}</div>
+    <div class="stat-label">Projects</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-number">{{ stats.assigned }}</div>
+    <div class="stat-label">Assigned Tasks</div>
+  </div>
+</div>
+
+<!-- Recent Tasks -->
+<section class="card mt-2">
+  <div class="card-header">
+    <h2>Recent Tasks</h2>
+    <a href="{{ url_for('list_tasks') }}" class="btn btn-sm">View All →</a>
+  </div>
+  <table class="table">
+    <thead>
+      <tr><th>Task</th><th>Project</th><th>Difficulty</th><th>Assigned To</th></tr>
+    </thead>
+    <tbody>
+      {% for t in recent_tasks %}
+      <tr>
+        <td>{{ t.description }}</td>
+        <td><span class="badge badge-blue">{{ t.project_name }}</span></td>
+        <td>
+          <span class="difficulty-dots">
+            {% for i in range(1, 6) %}
+              <span class="dot {% if i <= t.difficulty %}filled{% endif %}"></span>
+            {% endfor %}
+          </span>
+        </td>
+        <td>{{ t.assigned_to }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<!-- Quick Links -->
+<section class="quick-links mt-2">
+  <a href="{{ url_for('list_employees') }}" class="quick-link-card">
+    <span class="ql-icon">👤</span>
+    <span>Manage Employees</span>
+  </a>
+  <a href="{{ url_for('list_tasks') }}" class="quick-link-card">
+    <span class="ql-icon">📋</span>
+    <span>Manage Tasks</span>
+  </a>
+  <a href="{{ url_for('demo_queries') }}" class="quick-link-card">
+    <span class="ql-icon">📊</span>
+    <span>Demo Queries</span>
+  </a>
+</section>
+{% endblock %}

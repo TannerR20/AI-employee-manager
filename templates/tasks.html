@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Tasks</h1>
+  <button class="btn btn-primary" onclick="toggleForm('add-form')">+ Add Task</button>
+</div>
+
+<!-- ADD FORM -->
+<div id="add-form" class="card form-card hidden">
+  <h3>New Task</h3>
+  <form action="{{ url_for('create_task') }}" method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Description *</label>
+        <input type="text" name="description" required placeholder="What needs to be done?">
+      </div>
+      <div class="form-group">
+        <label>Project *</label>
+        <select name="project_id" required>
+          <option value="">— Select Project —</option>
+          {% for p in projects %}
+            <option value="{{ p.project_id }}">{{ p.project_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Difficulty (1–5)</label>
+        <input type="number" name="difficulty" min="1" max="5" value="3">
+      </div>
+      <div class="form-group">
+        <label>Estimated Hours</label>
+        <input type="number" name="estimated_time" min="0" step="0.5" value="8">
+      </div>
+    </div>
+    <p class="form-section-label">Required Attribute Scores (for Smart Assign matching)</p>
+    <div class="form-grid scores-grid">
+      <div class="form-group">
+        <label>Req. Productivity</label>
+        <input type="number" name="req_productivity" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="form-group">
+        <label>Req. Creativity</label>
+        <input type="number" name="req_creativity" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="form-group">
+        <label>Req. Teamwork</label>
+        <input type="number" name="req_teamwork" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="form-group">
+        <label>Req. Communication</label>
+        <input type="number" name="req_communication" min="0" max="10" step="0.1" value="5">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Create Task</button>
+      <button type="button" class="btn btn-ghost" onclick="toggleForm('add-form')">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<!-- TASK TABLE -->
+<div class="card mt-2">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>ID</th><th>Description</th><th>Project</th>
+        <th>Difficulty</th><th>Hours</th>
+        <th>Assigned To</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td>#{{ t.task_id }}</td>
+        <td>{{ t.description }}</td>
+        <td><span class="badge badge-blue">{{ t.project_name }}</span></td>
+        <td>
+          <span class="difficulty-dots">
+            {% for i in range(1, 6) %}
+              <span class="dot {% if i <= t.difficulty %}filled{% endif %}"></span>
+            {% endfor %}
+          </span>
+        </td>
+        <td>{{ t.estimated_time }}h</td>
+        <td>
+          {% if t.assigned_employee %}
+            <span class="badge badge-green">{{ t.assigned_employee }}</span>
+          {% elif t.assigned_team %}
+            <span class="badge badge-purple">{{ t.assigned_team }} (team)</span>
+          {% else %}
+            <span class="badge badge-gray">Unassigned</span>
+          {% endif %}
+        </td>
+        <td class="actions">
+          <button class="btn btn-sm" onclick="openAssign({{ t.task_id }}, '{{ t.description | replace("'","\\'")|e }}')">
+            Assign
+          </button>
+          <button class="btn btn-sm btn-accent" onclick="smartAssign({{ t.task_id }})">
+            🤖 Smart
+          </button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty-state">No tasks yet. Add one above!</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ASSIGN MODAL -->
+<div id="assign-modal" class="modal hidden">
+  <div class="modal-box">
+    <h3>Assign Task: <span id="assign-task-name"></span></h3>
+    <form id="assign-form" method="POST">
+      <div class="form-group">
+        <label>Select Employee</label>
+        <select name="employee_id" id="assign-employee">
+          <option value="">— Unassign —</option>
+          {% for e in employees %}
+            <option value="{{ e.employee_id }}">{{ e.name }} ({{ e.occupation or 'N/A' }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Assignment</button>
+        <button type="button" class="btn btn-ghost" onclick="closeModals()">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <div class="modal-backdrop" onclick="closeModals()"></div>
+</div>
+
+<!-- SMART ASSIGN MODAL -->
+<div id="smart-modal" class="modal hidden">
+  <div class="modal-box wide">
+    <h3>🤖 Smart Assign Recommendations</h3>
+    <p class="subtitle" id="smart-task-label"></p>
+    <div id="smart-results">Loading...</div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeModals()">Close</button>
+    </div>
+  </div>
+  <div class="modal-backdrop" onclick="closeModals()"></div>
+</div>
+
+<script>
+function toggleForm(id) {
+  document.getElementById(id).classList.toggle('hidden');
+}
+
+function openAssign(taskId, taskName) {
+  document.getElementById('assign-form').action = '/tasks/' + taskId + '/assign';
+  document.getElementById('assign-task-name').textContent = taskName;
+  document.getElementById('assign-modal').classList.remove('hidden');
+}
+
+function smartAssign(taskId) {
+  document.getElementById('smart-modal').classList.remove('hidden');
+  document.getElementById('smart-task-label').textContent = 'Task #' + taskId;
+  document.getElementById('smart-results').innerHTML = '<p class="loading">Calculating match scores...</p>';
+
+  fetch('/assign/recommend/' + taskId)
+    .then(r => r.json())
+    .then(data => {
+      const rows = data.ranked_employees.map((e, i) => `
+        <tr class="${i === 0 ? 'top-match' : ''}">
+          <td>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1)}</td>
+          <td><strong>${e.name}</strong></td>
+          <td>${e.occupation || '—'}</td>
+          <td>${e.productivity} / ${e.creativity} / ${e.teamwork} / ${e.communication}</td>
+          <td><span class="score-big">${e.match_score}</span></td>
+          <td>
+            <form action="/tasks/${taskId}/assign" method="POST" style="display:inline">
+              <input type="hidden" name="employee_id" value="${e.employee_id}">
+              <button type="submit" class="btn btn-sm btn-primary">Assign</button>
+            </form>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('smart-results').innerHTML = `
+        <p class="smart-note">Ranked by dot-product of employee scores × task requirements</p>
+        <table class="table">
+          <thead><tr>
+            <th>Rank</th><th>Employee</th><th>Role</th>
+            <th>P / C / T / Comm</th><th>Match Score</th><th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    })
+    .catch(() => {
+      document.getElementById('smart-results').innerHTML = '<p class="error">Failed to load recommendations.</p>';
+    });
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Employees{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Employees</h1>
+  <button class="btn btn-primary" onclick="toggleForm('add-form')">+ Add Employee</button>
+</div>
+
+<!-- ADD FORM -->
+<div id="add-form" class="card form-card hidden">
+  <h3>New Employee</h3>
+  <form action="{{ url_for('create_employee') }}" method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Name *</label>
+        <input type="text" name="name" required placeholder="Full name">
+      </div>
+      <div class="form-group">
+        <label>Occupation</label>
+        <input type="text" name="occupation" placeholder="Job title">
+      </div>
+      <div class="form-group">
+        <label>Team</label>
+        <select name="team_number">
+          <option value="">— No Team —</option>
+          {% for t in teams %}
+            <option value="{{ t.team_number }}">{{ t.department }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-grid scores-grid">
+      <div class="form-group">
+        <label>Productivity (0–10)</label>
+        <input type="number" name="productivity" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="form-group">
+        <label>Creativity (0–10)</label>
+        <input type="number" name="creativity" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="form-group">
+        <label>Teamwork (0–10)</label>
+        <input type="number" name="teamwork" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="form-group">
+        <label>Communication (0–10)</label>
+        <input type="number" name="communication" min="0" max="10" step="0.1" value="5">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Create Employee</button>
+      <button type="button" class="btn btn-ghost" onclick="toggleForm('add-form')">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<!-- EMPLOYEE TABLE -->
+<div class="card mt-2">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>ID</th><th>Name</th><th>Occupation</th><th>Team</th>
+        <th>Prod.</th><th>Creat.</th><th>Team.</th><th>Comm.</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in employees %}
+      <tr id="row-{{ e.employee_id }}">
+        <td>#{{ e.employee_id }}</td>
+        <td><strong>{{ e.name }}</strong></td>
+        <td>{{ e.occupation or '—' }}</td>
+        <td>
+          {% if e.department %}
+            <span class="badge badge-blue">{{ e.department }}</span>
+          {% else %}—{% endif %}
+        </td>
+        <td><span class="score-pill">{{ e.productivity }}</span></td>
+        <td><span class="score-pill">{{ e.creativity }}</span></td>
+        <td><span class="score-pill">{{ e.teamwork }}</span></td>
+        <td><span class="score-pill">{{ e.communication }}</span></td>
+        <td class="actions">
+          <button class="btn btn-sm btn-ghost" onclick="openEdit({{ e | tojson }})">Edit</button>
+          <form action="{{ url_for('delete_employee', eid=e.employee_id) }}" method="POST"
+                style="display:inline"
+                onsubmit="return confirm('Delete {{ e.name }}?')">
+            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="empty-state">No employees yet. Add one above!</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal" class="modal hidden">
+  <div class="modal-box">
+    <h3>Edit Employee</h3>
+    <form id="edit-form" method="POST">
+      <input type="hidden" name="_method" value="PUT">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Name *</label>
+          <input type="text" name="name" id="edit-name" required>
+        </div>
+        <div class="form-group">
+          <label>Occupation</label>
+          <input type="text" name="occupation" id="edit-occupation">
+        </div>
+        <div class="form-group">
+          <label>Team</label>
+          <select name="team_number" id="edit-team">
+            <option value="">— No Team —</option>
+            {% for t in teams %}
+              <option value="{{ t.team_number }}">{{ t.department }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-grid scores-grid">
+        <div class="form-group">
+          <label>Productivity</label>
+          <input type="number" name="productivity" id="edit-productivity" min="0" max="10" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Creativity</label>
+          <input type="number" name="creativity" id="edit-creativity" min="0" max="10" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Teamwork</label>
+          <input type="number" name="teamwork" id="edit-teamwork" min="0" max="10" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Communication</label>
+          <input type="number" name="communication" id="edit-communication" min="0" max="10" step="0.1">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <div class="modal-backdrop" onclick="closeModal()"></div>
+</div>
+
+<script>
+function toggleForm(id) {
+  document.getElementById(id).classList.toggle('hidden');
+}
+
+function openEdit(emp) {
+  document.getElementById('edit-form').action = '/employees/' + emp.employee_id;
+  document.getElementById('edit-name').value         = emp.name;
+  document.getElementById('edit-occupation').value   = emp.occupation || '';
+  document.getElementById('edit-productivity').value = emp.productivity;
+  document.getElementById('edit-creativity').value   = emp.creativity;
+  document.getElementById('edit-teamwork').value     = emp.teamwork;
+  document.getElementById('edit-communication').value= emp.communication;
+  const sel = document.getElementById('edit-team');
+  sel.value = emp.team_number || '';
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('edit-modal').classList.add('hidden');
+}
+</script>
+{% endblock %}
