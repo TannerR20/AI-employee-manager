@@ -172,7 +172,7 @@ Run through these 6 actions during the demo:
 | 3 | Delete an employee | `DELETE` |
 | 4 | `/queries` → Query 1, click "Show SQL" | `JOIN` (4 tables) |
 | 5 | Query 2, click "Show SQL" | `GROUP BY` aggregate |
-| 6 | `/tasks` → click 🤖 Smart on any task | Scoring algorithm query |
+| 6 | `/tasks` → click  Smart on any task | Scoring algorithm query |
 
 ---
 

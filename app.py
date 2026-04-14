@@ -15,7 +15,6 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
 
-# ─── DB connection ────────────────────────────────────────────────────────────
 
 def get_db():
     return psycopg2.connect(
@@ -39,7 +38,6 @@ def query(sql, params=(), one=False, commit=False):
     conn.close()
     return result
 
-# ─── EMPLOYEES ────────────────────────────────────────────────────────────────
 
 @app.route("/employees", methods=["GET"])
 def list_employees():

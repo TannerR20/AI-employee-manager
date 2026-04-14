@@ -8,12 +8,12 @@
 </head>
 <body>
   <nav class="navbar">
-    <div class="nav-brand">🗂 Task Manager</div>
+    <div class="nav-brand">Task Manager</div>
     <div class="nav-links">
       <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
       <a href="{{ url_for('list_employees') }}" class="{% if request.endpoint == 'list_employees' %}active{% endif %}">Employees</a>
       <a href="{{ url_for('list_tasks') }}" class="{% if request.endpoint == 'list_tasks' %}active{% endif %}">Tasks</a>
-      <a href="{{ url_for('demo_queries') }}" class="{% if request.endpoint == 'demo_queries' %}active{% endif %}">📊 Demo Queries</a>
+      <a href="{{ url_for('demo_queries') }}" class="{% if request.endpoint == 'demo_queries' %}active{% endif %}">Queries</a>
     </div>
   </nav>
 
